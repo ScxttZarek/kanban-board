@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanban Board</title>
+  <style>
+    :root { --bg: #f8f9fa; --surface: #fff; --text: #1a1a1a; --text-secondary: #6b7280; --border: #e5e7eb; --accent: #2563eb; --column-bg: #f1f5f9; --card-hover: #e2e8f0; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.5rem; font-weight: 600; }
+    .add-card-btn { background: var(--accent); color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 500; transition: opacity 0.2s; }
+    .add-card-btn:hover { opacity: 0.9; }
+    .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+    .column { background: var(--column-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; min-height: 500px; }
+    .column-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--border); }
+    .column-title { font-weight: 600; font-size: 1rem; }
+    .column-count { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 0.125rem 0.625rem; font-size: 0.75rem; color: var(--text-secondary); }
+    .cards-container { min-height: 100px; transition: background 0.2s; }
+    .cards-container.drag-over { background: var(--card-hover); border-radius: 6px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 0.75rem; cursor: move; transition: transform 0.2s, box-shadow 0.2s; position: relative; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .card.dragging { opacity: 0.5; transform: rotate(2deg); }
+    .card-title { font-weight: 500; margin-bottom: 0.5rem; }
+    .card-description { font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-secondary); }
+    .delete-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1rem; padding: 0.25rem 0.5rem; border-radius: 4px; transition: background 0.2s, color 0.2s; }
+    .delete-btn:hover { background: #fee2e2; color: #dc2626; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: var(--surface); border-radius: 8px; padding: 2rem; width: 90%; max-width: 500px; }
+    .modal-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500; }
+    input, select, textarea { width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.875rem; font-family: inherit; background: var(--bg); color: var(--text); }
+    textarea { resize: vertical; min-height: 80px; }
+    .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+    .btn-primary { background: var(--accent); color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 6px; cursor: pointer; font-weight: 500; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.625rem 1.25rem; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header><h1>Kanban Board</h1><button class="add-card-btn" onclick="openModal()">+ Novo Card</button></header>
+    <div class="board">
+      <div class="column" data-column="todo"><div class="column-header"><span class="column-title">A Fazer</span><span class="column-count" id="count-todo">0</span></div><div class="cards-container" data-column="todo"></div></div>
+      <div class="column" data-column="doing"><div class="column-header"><span class="column-title">Em Andamento</span><span class="column-count" id="count-doing">0</span></div><div class="cards-container" data-column="doing"></div></div>
+      <div class="column" data-column="done"><div class="column-header"><span class="column-title">Concluído</span><span class="column-count" id="count-done">0</span></div><div class="cards-container" data-column="done"></div></div>
+    </div>
+  </div>
+  <div class="modal" id="cardModal"><div class="modal-content"><h2 class="modal-title">Novo Card</h2><form id="cardForm">
+    <div class="form-group"><label for="cardTitle">Título</label><input type="text" id="cardTitle" required></div>
+    <div class="form-group"><label for="cardDescription">Descrição</label><textarea id="cardDescription" rows="3"></textarea></div>
+    <div class="form-group"><label for="cardColumn">Coluna</label><select id="cardColumn"><option value="todo">A Fazer</option><option value="doing">Em Andamento</option><option value="done">Concluído</option></select></div>
+    <div class="modal-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Cancelar</button><button type="submit" class="btn-primary">Adicionar</button></div>
+  </form></div></div>
+  <script>
+    let cards = []; let draggedCard = null;
+    function loadCards() { const saved = localStorage.getItem("kanbanCards"); if (saved) cards = JSON.parse(saved); }
+    function saveCards() { localStorage.setItem("kanbanCards", JSON.stringify(cards)); }
+    function renderBoard() { document.querySelectorAll(".cards-container").forEach(c => c.innerHTML = ""); cards.forEach(card => { const container = document.querySelector(`.cards-container[data-column="${card.column}"]`); const el = createCardElement(card); container.appendChild(el); }); updateCounters(); }
+    function createCardElement(card) { const div = document.createElement("div"); div.className = "card"; div.draggable = true; div.dataset.cardId = card.id; div.innerHTML = `<div class="card-title">${card.title}</div>${card.description ? `<div class="card-description">${card.description}</div>` : ""}<div class="card-footer"><span>${formatDate(card.createdAt)}</span><button class="delete-btn" onclick="deleteCard('${card.id}')">✕</button></div>`; div.addEventListener("dragstart", handleDragStart); div.addEventListener("dragend", handleDragEnd); return div; }
+    function handleDragStart(e) { draggedCard = e.target; e.target.classList.add("dragging"); }
+    function handleDragEnd(e) { e.target.classList.remove("dragging"); draggedCard = null; document.querySelectorAll(".cards-container").forEach(c => c.classList.remove("drag-over")); }
+    function setupDragAndDrop() { document.querySelectorAll(".cards-container").forEach(container => { container.addEventListener("dragover", e => { e.preventDefault(); container.classList.add("drag-over"); }); container.addEventListener("dragleave", () => container.classList.remove("drag-over")); container.addEventListener("drop", e => { e.preventDefault(); container.classList.remove("drag-over"); if (draggedCard) { const id = draggedCard.dataset.cardId; const newCol = container.dataset.column; moveCard(id, newCol); } }); }); }
+    function moveCard(cardId, newColumn) { const card = cards.find(c => c.id === cardId); if (card && card.column !== newColumn) { card.column = newColumn; saveCards(); renderBoard(); } }
+    function deleteCard(cardId) { cards = cards.filter(c => c.id !== cardId); saveCards(); renderBoard(); }
+    function updateCounters() { ["todo","doing","done"].forEach(col => { const count = cards.filter(c => c.column === col).length; document.getElementById(`count-${col}`).textContent = count; }); }
+    function formatDate(d) { return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }); }
+    function openModal() { document.getElementById("cardModal").classList.add("active"); }
+    function closeModal() { document.getElementById("cardModal").classList.remove("active"); document.getElementById("cardForm").reset(); }
+    document.getElementById("cardForm").addEventListener("submit", e => { e.preventDefault(); const title = document.getElementById("cardTitle").value; const description = document.getElementById("cardDescription").value; const column = document.getElementById("cardColumn").value; const newCard = { id: Date.now().toString(), title, description, column, createdAt: new Date().toISOString() }; cards.push(newCard); saveCards(); renderBoard(); closeModal(); });
+    loadCards(); renderBoard(); setupDragAndDrop();
+  </script>
+</body>
+</html>
