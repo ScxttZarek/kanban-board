@@ -61,7 +61,16 @@
     function loadCards() { const saved = localStorage.getItem("kanbanCards"); if (saved) cards = JSON.parse(saved); }
     function saveCards() { localStorage.setItem("kanbanCards", JSON.stringify(cards)); }
     function renderBoard() { document.querySelectorAll(".cards-container").forEach(c => c.innerHTML = ""); cards.forEach(card => { const container = document.querySelector(`.cards-container[data-column="${card.column}"]`); const el = createCardElement(card); container.appendChild(el); }); updateCounters(); }
-    function createCardElement(card) { const div = document.createElement("div"); div.className = "card"; div.draggable = true; div.dataset.cardId = card.id; div.innerHTML = `<div class="card-title">${card.title}</div>${card.description ? `<div class="card-description">${card.description}</div>` : ""}<div class="card-footer"><span>${formatDate(card.createdAt)}</span><button class="delete-btn" onclick="deleteCard('${card.id}')">✕</button></div>`; div.addEventListener("dragstart", handleDragStart); div.addEventListener("dragend", handleDragEnd); return div; }
+    function createCardElement(card) {
+      const div = document.createElement("div"); div.className = "card"; div.draggable = true; div.dataset.cardId = card.id;
+      const title = document.createElement("div"); title.className = "card-title"; title.textContent = card.title; div.appendChild(title);
+      if (card.description) { const description = document.createElement("div"); description.className = "card-description"; description.textContent = card.description; div.appendChild(description); }
+      const footer = document.createElement("div"); footer.className = "card-footer";
+      const date = document.createElement("span"); date.textContent = formatDate(card.createdAt);
+      const button = document.createElement("button"); button.className = "delete-btn"; button.textContent = "✕"; button.setAttribute("aria-label", "Excluir card"); button.addEventListener("click", () => deleteCard(card.id));
+      footer.append(date, button); div.appendChild(footer);
+      div.addEventListener("dragstart", handleDragStart); div.addEventListener("dragend", handleDragEnd); return div;
+    }
     function handleDragStart(e) { draggedCard = e.target; e.target.classList.add("dragging"); }
     function handleDragEnd(e) { e.target.classList.remove("dragging"); draggedCard = null; document.querySelectorAll(".cards-container").forEach(c => c.classList.remove("drag-over")); }
     function setupDragAndDrop() { document.querySelectorAll(".cards-container").forEach(container => { container.addEventListener("dragover", e => { e.preventDefault(); container.classList.add("drag-over"); }); container.addEventListener("dragleave", () => container.classList.remove("drag-over")); container.addEventListener("drop", e => { e.preventDefault(); container.classList.remove("drag-over"); if (draggedCard) { const id = draggedCard.dataset.cardId; const newCol = container.dataset.column; moveCard(id, newCol); } }); }); }
