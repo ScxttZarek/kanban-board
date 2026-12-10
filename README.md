@@ -10,7 +10,7 @@
 [![CSS](https://img.shields.io/badge/CSS-3-blue)](https://developer.mozilla.org/pt-BR/docs/Web/CSS)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6-yellow)](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript)
 
-[Portfólio de OHenrique](https://github.com/ScxttZarek) · [Código-fonte](https://github.com/ScxttZarek/kanban-board)
+[Portfólio de ScxttZarek](https://github.com/ScxttZarek) · [Código-fonte](https://github.com/ScxttZarek/kanban-board)
 
 </div>
 
@@ -40,4 +40,4 @@ MIT
 
 ---
 
-<div align="center">Projeto de <a href="https://github.com/ScxttZarek">OHenrique / ScxttZarek</a></div>
+<div align="center">Projeto de <a href="https://github.com/ScxttZarek">ScxttZarek</a></div>
